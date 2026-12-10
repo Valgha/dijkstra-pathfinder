@@ -28,7 +28,7 @@ and watch the algorithm settle nodes, relax edges and trace the shortest route s
 
 ```bash
 npm start          # http://localhost:3000
-npm test           # 24 tests: algorithm (incl. randomized check vs Floyd–Warshall) + server
+npm test           # algorithm (incl. randomized check vs Floyd–Warshall), server and static build
 ```
 
 Requires Node.js 20+. No runtime dependencies.
@@ -40,6 +40,7 @@ src/dijkstra.js     Binary-heap Dijkstra with step trace. Universal module: used
                     server *and* served to the browser at /lib/dijkstra.js
 server.js           Zero-dependency Node HTTP server (static files + JSON API)
 public/             The playground (vanilla JS ES modules, SVG graph editor, CSS grid board)
+scripts/            Static build of the playground for GitHub Pages
 test/               node:test suites
 render.yaml         Render blueprint
 ```
@@ -93,6 +94,15 @@ Response:
 - `trace` defaults to `true` and adds a `steps` array (init / visit / relax / done).
 - Unreachable nodes have distance `null`. Negative weights are rejected with `400`.
 - Limits: 5,000 nodes, 50,000 edges, 1 MB body. `GET /api` describes the API; `GET /api/health` is the liveness probe.
+
+## Deploy on GitHub Pages
+
+The playground needs no server, so it can also run as a static site that never sleeps.
+`npm run build:pages` assembles `public/` and `src/dijkstra.js` into `dist/`, and the
+[Pages workflow](.github/workflows/pages.yml) publishes it on every push to `main`
+(set **Settings → Pages → Source** to **GitHub Actions** once).
+
+GitHub Pages can't run the JSON API, so the static page links to the Render deployment for it.
 
 ## Deploy on Render
 

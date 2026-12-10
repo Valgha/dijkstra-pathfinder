@@ -9,11 +9,14 @@
   <meta property="og:title" content="Dijkstra Playground" />
   <meta property="og:description" content="Build graphs, draw mazes, and watch Dijkstra's algorithm find the shortest path step by step." />
   <meta property="og:type" content="website" />
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="manifest" href="/manifest.webmanifest" />
-  <link rel="stylesheet" href="/style.css" />
-  <script src="/lib/dijkstra.js" defer></script>
-  <script type="module" src="/js/app.js"></script>
+  <!-- Static hosts like GitHub Pages can't send headers, so the CSP also lives here. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <!-- Relative paths so the site works at a domain root or under /dijkstra-pathfinder/ on GitHub Pages. -->
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="lib/dijkstra.js" defer></script>
+  <script type="module" src="js/app.js"></script>
 </head>
 <body data-mode="graph">
   <header class="topbar">
@@ -205,7 +208,7 @@
   </main>
 
   <footer class="footer">
-    <span>Binary-heap Dijkstra, O((V + E) log V). Runs in your browser; the same engine powers <a href="/api">the JSON API</a>.</span>
+    <span>Binary-heap Dijkstra, O((V + E) log V), running entirely in your browser. The same engine powers <a href="https://dijkstra-pathfinder-pi8e.onrender.com/api">the JSON API</a> · <a href="https://github.com/Valgha/dijkstra-pathfinder">Source on GitHub</a></span>
   </footer>
 
   <div id="toasts" class="toasts"></div>
