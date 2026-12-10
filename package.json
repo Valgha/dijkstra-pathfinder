@@ -1,0 +1,14 @@
+{
+  "name": "dijkstra-pathfinder",
+  "version": "1.0.0",
+  "description": "Interactive visualizer and JSON API for Dijkstra's shortest path algorithm",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dijkstra Pathfinder — Interactive Shortest Path Visualizer</title>
+  <meta name="description" content="Build a weighted graph and watch Dijkstra's algorithm find the shortest path, step by step." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="2.6"/><circle cx="19" cy="6" r="2.6"/><circle cx="12" cy="19" r="2.6"/><path d="M5 6 L12 19 L19 6" fill="none" stroke-width="1.8"/></svg>
+      <h1>Dijkstra Pathfinder</h1>
+    </div>
+    <p class="tagline">Build a weighted graph, pick two nodes, and watch the shortest path emerge.</p>
+  </header>
+
+  <main class="layout">
+    <aside class="panel controls" aria-label="Controls">
+      <section>
+        <h2>Route</h2>
+        <label>Start <select id="source"></select></label>
+        <label>End <select id="target"></select></label>
+        <label class="check"><input type="checkbox" id="directed" /> Directed edges</label>
+      </section>
+
+      <section>
+        <h2>Run</h2>
+        <div class="row">
+          <button id="run" class="primary">▶ Run</button>
+          <button id="step" title="Advance one step">Step</button>
+          <button id="reset" title="Clear the animation">Reset</button>
+        </div>
+        <label>Speed <input type="range" id="speed" min="1" max="10" value="6" /></label>
+      </section>
+
+      <section>
+        <h2>Graph</h2>
+        <div class="row wrap">
+          <button data-preset="classic">Classic</button>
+          <button data-preset="city">City grid</button>
+          <button data-preset="random">Random</button>
+          <button id="clear" class="ghost">Clear</button>
+        </div>
+      </section>
+
+      <section class="help">
+        <h2>How to edit</h2>
+        <ul>
+          <li><b>Click</b> empty space to add a node</li>
+          <li><b>Click</b> a node, then another, to connect them</li>
+          <li><b>Drag</b> a node to move it</li>
+          <li><b>Click</b> a weight to change it</li>
+          <li><b>Right-click</b> a node or edge to delete it</li>
+        </ul>
+      </section>
+    </aside>
+
+    <section class="stage" aria-label="Graph canvas">
+      <svg id="canvas" role="img" aria-label="Graph editor">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" class="arrowhead" />
+          </marker>
+          <marker id="arrow-path" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" class="arrowhead path" />
+          </marker>
+        </defs>
+        <g id="edges"></g>
+        <g id="nodes"></g>
+      </svg>
+      <input id="weight-editor" type="number" min="0" step="any" hidden aria-label="Edge weight" />
+      <div id="status" class="status" role="status">Pick a start and end, then press Run.</div>
+      <div class="legend">
+        <span><i class="dot source"></i>Start</span>
+        <span><i class="dot target"></i>End</span>
+        <span><i class="dot frontier"></i>Frontier</span>
+        <span><i class="dot visited"></i>Settled</span>
+        <span><i class="bar path"></i>Shortest path</span>
+      </div>
+    </section>
+
+    <aside class="panel results" aria-label="Results">
+      <section>
+        <h2>Result</h2>
+        <div id="summary" class="summary">—</div>
+      </section>
+      <section>
+        <h2>Distances</h2>
+        <table id="table">
+          <thead><tr><th>Node</th><th>Dist</th><th>Via</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+      <section class="log-section">
+        <h2>Trace</h2>
+        <ol id="log"></ol>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    Runs on a binary-heap Dijkstra, O((V + E) log V). API: <code>POST /api/shortest-path</code>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
