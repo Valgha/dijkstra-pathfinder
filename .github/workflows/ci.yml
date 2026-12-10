@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+      - name: Smoke-test the server
+        run: |
+          PORT=4000 node server.js &
+          for i in $(seq 1 20); do curl -sf http://localhost:4000/api/health && break; sleep 0.5; done
+          curl -sf http://localhost:4000/ | grep -q "Dijkstra Playground"
+          curl -sf -X POST http://localhost:4000/api/shortest-path \
+            -H 'Content-Type: application/json' \
+            -d '{"graph":{"nodes":["A","B"],"edges":[{"from":"A","to":"B","weight":3}]},"source":"A","target":"B","trace":false}' \
+            | grep -q '"distance":3'

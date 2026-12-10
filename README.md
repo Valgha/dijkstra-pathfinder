@@ -1,33 +1,63 @@
-# Dijkstra Pathfinder
+# Dijkstra Playground
 
-An interactive visualizer and JSON API for **Dijkstra's shortest path algorithm**.
+An interactive playground for **Dijkstra's shortest path algorithm**: build graphs, draw mazes,
+and watch the algorithm settle nodes, relax edges and trace the shortest route step by step.
 
-Build a weighted graph in the browser, choose a start and end node, and watch the
-algorithm settle nodes, relax edges and trace the shortest route step by step.
+## Two ways to play
 
-## Features
+**Graph mode**: a free-form weighted graph editor.
+- Click empty space to add a node, click two nodes to connect them, drag to move.
+- Click a weight to edit it. Right-click (or use the Erase tool) to delete.
+- Directed or undirected edges, plus Classic / City grid / Random examples.
+- Import and export graphs as JSON.
 
-- **Graph editor**: click to add nodes, click two nodes to connect them, drag to move,
-  click a weight to edit it, right-click to delete.
-- **Step-by-step animation** with play/pause, single-step and speed control.
-- **Live distance table** and a readable trace of every settle/relax step.
-- **Presets**: the classic 6-node textbook graph, a city street grid, and random graphs.
-- **Directed or undirected** edges.
-- **REST API** backed by a binary-heap Dijkstra: `O((V + E) log V)`.
-- Zero runtime dependencies (plain Node.js `http`).
+**Grid & Maze mode**: pathfinding on a board.
+- Drag to paint walls or **mud** (passable, but 5× the cost).
+- Drag the ▶ start and ◎ end markers. One click generates a maze with loops.
+- Optional diagonal moves (cost √2, no corner-cutting).
+
+**In both modes**
+- Play / pause / single-step with a speed slider.
+- **Live re-routing**: after a run, any edit re-solves instantly, so you can drag an endpoint and watch the path move.
+- Pseudocode with the current line highlighted, a live priority-queue view, a distance table and a trace log.
+- Undo/redo, autosave, and **share links** that encode the whole playground in the URL.
+- Keyboard shortcuts: `Space` run/pause, `→` step, `R` reset, `Ctrl+Z` / `Ctrl+Shift+Z` undo/redo, `1`/`2` switch mode.
+- Works on desktop, tablet and phone (touch supported). Respects `prefers-reduced-motion`.
 
 ## Run locally
 
 ```bash
 npm start          # http://localhost:3000
-npm test           # 11 tests, including a randomized check against Floyd–Warshall
+npm test           # 24 tests: algorithm (incl. randomized check vs Floyd–Warshall) + server
 ```
 
-Requires Node.js 20+.
+Requires Node.js 20+. No runtime dependencies.
+
+## Architecture
+
+```
+src/dijkstra.js     Binary-heap Dijkstra with step trace. Universal module: used by the
+                    server *and* served to the browser at /lib/dijkstra.js
+server.js           Zero-dependency Node HTTP server (static files + JSON API)
+public/             The playground (vanilla JS ES modules, SVG graph editor, CSS grid board)
+test/               node:test suites
+render.yaml         Render blueprint
+```
+
+The playground runs the algorithm in the browser, so it stays instant even while you drag.
+The same code powers the HTTP API.
+
+### Production hardening
+- Strict Content-Security-Policy, `nosniff`, `X-Frame-Options`, Referrer/Permissions policies, HSTS behind HTTPS
+- Static assets preloaded in memory, gzip-compressed, ETag revalidation
+- Per-client rate limiting on the API (`RATE_LIMIT_PER_MIN`, default 120)
+- Request size and graph size limits, request and header timeouts
+- Graceful shutdown on `SIGTERM` (zero-downtime deploys on Render)
+- Health check at `/api/health`, request logging, and CI on Node 20 and 22
 
 ## API
 
-`POST /api/shortest-path`
+`POST /api/shortest-path` (CORS enabled)
 
 ```json
 {
@@ -41,7 +71,8 @@ Requires Node.js 20+.
     ]
   },
   "source": "A",
-  "target": "C"
+  "target": "C",
+  "trace": false
 }
 ```
 
@@ -53,31 +84,29 @@ Response:
   "distance": 5,
   "distances": { "A": 0, "B": 4, "C": 5 },
   "previous": { "A": null, "B": "A", "C": "B" },
-  "steps": [ { "type": "init", ... }, { "type": "visit", ... }, { "type": "relax", ... }, { "type": "done", ... } ],
+  "settledCount": 3,
   "elapsedMicros": 41
 }
 ```
 
-- `target` is optional; without it you get distances to every node.
-- Unreachable nodes have distance `null`.
-- Negative weights are rejected with `400`, since Dijkstra's algorithm does not support them.
-
-`GET /api/health` returns `{ "status": "ok" }`.
+- `target` is optional; omit it to get distances to every node.
+- `trace` defaults to `true` and adds a `steps` array (init / visit / relax / done).
+- Unreachable nodes have distance `null`. Negative weights are rejected with `400`.
+- Limits: 5,000 nodes, 50,000 edges, 1 MB body. `GET /api` describes the API; `GET /api/health` is the liveness probe.
 
 ## Deploy on Render
 
-The repo includes a `render.yaml` blueprint. In Render choose **New → Blueprint**,
-connect this repository and apply. Render runs `npm install` / `npm start` and checks
-`/api/health`. You can also create a plain **Web Service** with the same commands.
+The repo includes `render.yaml`. In Render choose **New → Blueprint**, connect this repository
+and apply. Render runs `npm install` / `npm start` and checks `/api/health`.
 
 ## How the algorithm works
 
 1. Set `dist(source) = 0` and every other distance to infinity.
-2. Pop the unsettled node `u` with the smallest tentative distance from a min-heap and mark it settled.
-   Its distance is now final, because all weights are non-negative.
-3. For each neighbour `v` of `u`, if `dist(u) + w(u, v) < dist(v)`, update `dist(v)`,
-   record `u` as its predecessor and push `v` onto the heap.
-4. Repeat until the target is settled or the heap is empty, then walk the predecessors back
-   from the target to rebuild the path.
+2. Pop the unsettled node `u` with the smallest tentative distance from a min-heap; its distance is
+   now final, because all weights are non-negative.
+3. For each neighbour `v` of `u`: if `dist(u) + w(u, v) < dist(v)`, update `dist(v)`, record `u` as
+   its predecessor, and push `v` onto the heap.
+4. Repeat until the target is settled or the heap is empty, then walk the predecessors back from
+   the target to rebuild the path.
 
-Source: [`src/dijkstra.js`](src/dijkstra.js).
+Complexity: `O((V + E) log V)` time, `O(V + E)` space.

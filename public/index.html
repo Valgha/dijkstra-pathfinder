@@ -3,63 +3,130 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Dijkstra Pathfinder — Interactive Shortest Path Visualizer</title>
-  <meta name="description" content="Build a weighted graph and watch Dijkstra's algorithm find the shortest path, step by step." />
+  <title>Dijkstra Playground: Interactive Shortest Path Visualizer</title>
+  <meta name="description" content="An interactive playground for Dijkstra's algorithm. Build graphs, draw mazes, and watch the shortest path appear step by step." />
+  <meta name="theme-color" content="#0b1120" />
+  <meta property="og:title" content="Dijkstra Playground" />
+  <meta property="og:description" content="Build graphs, draw mazes, and watch Dijkstra's algorithm find the shortest path step by step." />
+  <meta property="og:type" content="website" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="stylesheet" href="/style.css" />
+  <script src="/lib/dijkstra.js" defer></script>
+  <script type="module" src="/js/app.js"></script>
 </head>
-<body>
+<body data-mode="graph">
   <header class="topbar">
     <div class="brand">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="2.6"/><circle cx="19" cy="6" r="2.6"/><circle cx="12" cy="19" r="2.6"/><path d="M5 6 L12 19 L19 6" fill="none" stroke-width="1.8"/></svg>
-      <h1>Dijkstra Pathfinder</h1>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6 L12 19 L19 6" /><circle cx="5" cy="6" r="2.6" /><circle cx="19" cy="6" r="2.6" /><circle cx="12" cy="19" r="2.6" /></svg>
+      <h1>Dijkstra Playground</h1>
     </div>
-    <p class="tagline">Build a weighted graph, pick two nodes, and watch the shortest path emerge.</p>
+
+    <nav class="tabs" role="tablist" aria-label="Playground mode">
+      <button role="tab" data-mode-tab="graph" aria-selected="true" title="Graph mode (1)">Graph</button>
+      <button role="tab" data-mode-tab="grid" aria-selected="false" title="Grid mode (2)">Grid &amp; Maze</button>
+    </nav>
+
+    <div class="top-actions">
+      <button id="undo" class="icon" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
+      <button id="redo" class="icon" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>↷</button>
+      <button id="share" title="Copy a link to this exact playground">Share</button>
+    </div>
   </header>
 
   <main class="layout">
     <aside class="panel controls" aria-label="Controls">
       <section>
-        <h2>Route</h2>
-        <label>Start <select id="source"></select></label>
-        <label>End <select id="target"></select></label>
-        <label class="check"><input type="checkbox" id="directed" /> Directed edges</label>
-      </section>
-
-      <section>
-        <h2>Run</h2>
+        <h2>Playback</h2>
         <div class="row">
-          <button id="run" class="primary">▶ Run</button>
-          <button id="step" title="Advance one step">Step</button>
-          <button id="reset" title="Clear the animation">Reset</button>
+          <button id="run" class="primary" title="Run / pause (Space)" aria-pressed="false">▶ Run</button>
+          <button id="step" title="Advance one step (→)">Step</button>
+          <button id="reset" title="Clear the run (R)">Reset</button>
         </div>
-        <label>Speed <input type="range" id="speed" min="1" max="10" value="6" /></label>
+        <label class="slider">Speed <input type="range" id="speed" min="1" max="10" value="6" aria-label="Animation speed" /></label>
       </section>
 
-      <section>
-        <h2>Graph</h2>
+      <!-- Graph mode controls -->
+      <section data-for="graph">
+        <h2>Tool</h2>
+        <div class="seg" role="toolbar" aria-label="Graph tool">
+          <button data-tool="build" aria-pressed="true" title="Add, connect and move nodes (B)">Build</button>
+          <button data-tool="start" aria-pressed="false" title="Pick the start node (S)">Start</button>
+          <button data-tool="end" aria-pressed="false" title="Pick the end node (E)">End</button>
+          <button data-tool="erase" aria-pressed="false" title="Delete nodes and edges (X)">Erase</button>
+        </div>
+      </section>
+      <section data-for="graph">
+        <h2>Route</h2>
+        <label>Start <select id="source" aria-label="Start node"></select></label>
+        <label>End <select id="target" aria-label="End node"></select></label>
+        <label class="check"><input type="checkbox" id="directed" /> Directed edges (one-way)</label>
+      </section>
+      <section data-for="graph">
+        <h2>Examples</h2>
         <div class="row wrap">
           <button data-preset="classic">Classic</button>
           <button data-preset="city">City grid</button>
           <button data-preset="random">Random</button>
           <button id="clear" class="ghost">Clear</button>
         </div>
+        <div class="row">
+          <button id="import" class="ghost" title="Load a graph from a JSON file">Import</button>
+          <button id="export" class="ghost" title="Download this graph as JSON">Export</button>
+        </div>
       </section>
-
-      <section class="help">
-        <h2>How to edit</h2>
+      <section data-for="graph" class="help">
+        <h2>How to play</h2>
         <ul>
           <li><b>Click</b> empty space to add a node</li>
-          <li><b>Click</b> a node, then another, to connect them</li>
-          <li><b>Drag</b> a node to move it</li>
-          <li><b>Click</b> a weight to change it</li>
-          <li><b>Right-click</b> a node or edge to delete it</li>
+          <li><b>Click two nodes</b> to connect them</li>
+          <li><b>Drag</b> nodes around</li>
+          <li><b>Click a weight</b> to change it</li>
+          <li><b>Right-click</b> anything to delete it</li>
+          <li>After a run, <b>edits re-route live</b></li>
         </ul>
+      </section>
+
+      <!-- Grid mode controls -->
+      <section data-for="grid">
+        <h2>Brush</h2>
+        <div class="seg" role="toolbar" aria-label="Grid brush">
+          <button data-brush="wall" aria-pressed="true" title="Draw walls (W)">Wall</button>
+          <button data-brush="weight" aria-pressed="false" title="Draw mud, cost ×5 (M)">Mud ×5</button>
+          <button data-brush="erase" aria-pressed="false" title="Erase (X)">Erase</button>
+        </div>
+        <label class="check"><input type="checkbox" id="diagonal" /> Allow diagonal moves</label>
+      </section>
+      <section data-for="grid">
+        <h2>Board</h2>
+        <div class="row wrap">
+          <button data-grid-action="maze" title="Generate a maze (G)">Maze</button>
+          <button data-grid-action="walls">Random walls</button>
+          <button data-grid-action="mud">Scatter mud</button>
+        </div>
+        <div class="row">
+          <button data-grid-action="clearPath" class="ghost">Clear path</button>
+          <button data-grid-action="clearBoard" class="ghost">Clear board</button>
+        </div>
+      </section>
+      <section data-for="grid" class="help">
+        <h2>How to play</h2>
+        <ul>
+          <li><b>Drag</b> on the board to draw walls</li>
+          <li><b>Drag</b> the ▶ start or ◎ end to move them</li>
+          <li><b>Mud</b> is passable but costs 5×</li>
+          <li>After a run, <b>drag the endpoints</b> and watch the path re-route live</li>
+        </ul>
+      </section>
+
+      <section class="help keys">
+        <h2>Shortcuts</h2>
+        <p><kbd>Space</kbd> run/pause · <kbd>→</kbd> step · <kbd>R</kbd> reset · <kbd>Ctrl Z</kbd> undo · <kbd>1</kbd>/<kbd>2</kbd> switch mode</p>
       </section>
     </aside>
 
-    <section class="stage" aria-label="Graph canvas">
-      <svg id="canvas" role="img" aria-label="Graph editor">
+    <section class="stage" aria-label="Playground">
+      <svg id="canvas" data-for="graph" role="application" aria-label="Graph editor">
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M0 0 L10 5 L0 10 z" class="arrowhead" />
@@ -71,40 +138,78 @@
         <g id="edges"></g>
         <g id="nodes"></g>
       </svg>
+      <div id="grid-wrap" data-for="grid">
+        <div id="grid" role="application"></div>
+      </div>
       <input id="weight-editor" type="number" min="0" step="any" hidden aria-label="Edge weight" />
-      <div id="status" class="status" role="status">Pick a start and end, then press Run.</div>
-      <div class="legend">
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+
+      <div class="legend" data-for="graph">
         <span><i class="dot source"></i>Start</span>
         <span><i class="dot target"></i>End</span>
-        <span><i class="dot frontier"></i>Frontier</span>
+        <span><i class="dot frontier"></i>In queue</span>
         <span><i class="dot visited"></i>Settled</span>
         <span><i class="bar path"></i>Shortest path</span>
+      </div>
+      <div class="legend" data-for="grid">
+        <span><i class="sq start"></i>Start</span>
+        <span><i class="sq end"></i>End</span>
+        <span><i class="sq wall"></i>Wall</span>
+        <span><i class="sq weight"></i>Mud ×5</span>
+        <span><i class="sq frontier"></i>In queue</span>
+        <span><i class="sq visited"></i>Settled</span>
+        <span><i class="sq path"></i>Path</span>
       </div>
     </section>
 
     <aside class="panel results" aria-label="Results">
       <section>
         <h2>Result</h2>
-        <div id="summary" class="summary">—</div>
+        <div id="summary" class="summary empty">Run the algorithm to see the shortest path.</div>
       </section>
       <section>
+        <h2>Pseudocode</h2>
+        <ol id="code" class="code">
+          <li data-line="1"><span class="ln">1</span><code>for each v: dist[v] ← ∞</code></li>
+          <li data-line="2"><span class="ln">2</span><code>dist[s] ← 0; PQ.push(s, 0)</code></li>
+          <li data-line="3"><span class="ln">3</span><code>while PQ is not empty:</code></li>
+          <li data-line="4"><span class="ln">4</span><code>  u ← PQ.popMin()  <i>// settle u</i></code></li>
+          <li data-line="5"><span class="ln">5</span><code>  if u = target: break</code></li>
+          <li data-line="6"><span class="ln">6</span><code>  for each edge (u, v, w):</code></li>
+          <li data-line="7"><span class="ln">7</span><code>    if dist[u] + w &lt; dist[v]:</code></li>
+          <li data-line="8"><span class="ln">8</span><code>      dist[v] ← dist[u] + w; prev[v] ← u</code></li>
+          <li data-line="9"><span class="ln">9</span><code>      PQ.push(v, dist[v])</code></li>
+          <li data-line="10"><span class="ln">10</span><code>return path by following prev from target</code></li>
+        </ol>
+      </section>
+      <section data-for="graph">
+        <h2>Priority queue <span class="sub">(closest first)</span></h2>
+        <div id="pq" class="pq"></div>
+      </section>
+      <section data-for="graph">
         <h2>Distances</h2>
         <table id="table">
           <thead><tr><th>Node</th><th>Dist</th><th>Via</th></tr></thead>
           <tbody></tbody>
         </table>
       </section>
-      <section class="log-section">
+      <section data-for="graph" class="log-section">
         <h2>Trace</h2>
         <ol id="log"></ol>
+      </section>
+      <section data-for="grid" class="help">
+        <h2>What you're seeing</h2>
+        <p>Dijkstra expands outward like a ripple, always settling the cheapest cell next. Mud bends the ripple; walls block it. Turn on diagonals and diagonal steps cost √2.</p>
       </section>
     </aside>
   </main>
 
   <footer class="footer">
-    Runs on a binary-heap Dijkstra, O((V + E) log V). API: <code>POST /api/shortest-path</code>
+    <span>Binary-heap Dijkstra, O((V + E) log V). Runs in your browser; the same engine powers <a href="/api">the JSON API</a>.</span>
   </footer>
 
-  <script src="/app.js"></script>
+  <div id="toasts" class="toasts"></div>
+  <input type="file" id="import-file" accept="application/json,.json" hidden />
+  <noscript><p class="noscript">This playground needs JavaScript enabled.</p></noscript>
 </body>
 </html>

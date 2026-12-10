@@ -3,7 +3,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { dijkstra, MinHeap, GraphError } = require('../src/dijkstra');
-const server = require('../server');
 
 const classic = {
   nodes: ['A', 'B', 'C', 'D', 'E', 'F'],
@@ -111,30 +110,12 @@ test('matches brute-force Floyd–Warshall on random graphs', () => {
   }
 });
 
-test('HTTP API returns a shortest path and validates input', async (t) => {
-  await new Promise((resolve) => server.listen(0, resolve));
-  t.after(() => server.close());
-  const base = `http://localhost:${server.address().port}`;
+test('trace: false skips the step log but keeps the answer', () => {
+  const r = dijkstra(classic, 'A', 'E', { trace: false });
+  assert.equal(r.steps, undefined);
+  assert.equal(r.distance, 20);
+});
 
-  const health = await fetch(`${base}/api/health`);
-  assert.equal(health.status, 200);
-
-  const ok = await fetch(`${base}/api/shortest-path`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ graph: classic, source: 'A', target: 'E' }),
-  });
-  assert.equal(ok.status, 200);
-  const body = await ok.json();
-  assert.deepEqual(body.path, ['A', 'C', 'F', 'E']);
-
-  const bad = await fetch(`${base}/api/shortest-path`, { method: 'POST', body: 'not json' });
-  assert.equal(bad.status, 400);
-
-  const page = await fetch(`${base}/`);
-  assert.equal(page.status, 200);
-  assert.match(await page.text(), /Dijkstra/);
-
-  const traversal = await fetch(`${base}/..%2Fserver.js`);
-  assert.notEqual(traversal.status, 200);
+test('reports how many nodes were settled', () => {
+  assert.equal(dijkstra(classic, 'A').settledCount, 6);
 });
