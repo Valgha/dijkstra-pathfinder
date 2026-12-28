@@ -1,5 +1,7 @@
 # Dijkstra Playground
 
+**Play it live: [valgha.github.io/dijkstra-pathfinder](https://valgha.github.io/dijkstra-pathfinder/)**
+
 An interactive playground for **Dijkstra's shortest path algorithm**: build graphs, draw mazes,
 and watch the algorithm settle nodes, relax edges and trace the shortest route step by step.
 
@@ -42,7 +44,6 @@ server.js           Zero-dependency Node HTTP server (static files + JSON API)
 public/             The playground (vanilla JS ES modules, SVG graph editor, CSS grid board)
 scripts/            Static build of the playground for GitHub Pages
 test/               node:test suites
-render.yaml         Render blueprint
 ```
 
 The playground runs the algorithm in the browser, so it stays instant even while you drag.
@@ -53,7 +54,7 @@ The same code powers the HTTP API.
 - Static assets preloaded in memory, gzip-compressed, ETag revalidation
 - Per-client rate limiting on the API (`RATE_LIMIT_PER_MIN`, default 120)
 - Request size and graph size limits, request and header timeouts
-- Graceful shutdown on `SIGTERM` (zero-downtime deploys on Render)
+- Graceful shutdown on `SIGTERM` (zero-downtime deploys)
 - Health check at `/api/health`, request logging, and CI on Node 20 and 22
 
 ## API
@@ -102,12 +103,7 @@ The playground needs no server, so it can also run as a static site that never s
 [Pages workflow](.github/workflows/pages.yml) publishes it on every push to `main`
 (set **Settings → Pages → Source** to **GitHub Actions** once).
 
-GitHub Pages can't run the JSON API, so the static page links to the Render deployment for it.
-
-## Deploy on Render
-
-The repo includes `render.yaml`. In Render choose **New → Blueprint**, connect this repository
-and apply. Render runs `npm install` / `npm start` and checks `/api/health`.
+GitHub Pages can't run the JSON API. To use it, run `npm start` on any host with Node.js 20+.
 
 ## How the algorithm works
 
